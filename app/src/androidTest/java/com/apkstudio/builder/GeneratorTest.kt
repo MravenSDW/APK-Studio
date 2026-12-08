@@ -2,7 +2,9 @@ package com.apkstudio.builder
 
 import android.graphics.Bitmap
 import android.net.Uri
-import android.test.InstrumentationTestCase
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.*
+import org.junit.Test
 import com.android.apksig.ApkVerifier
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -10,9 +12,10 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import java.util.zip.ZipFile
 
-class GeneratorTest : InstrumentationTestCase() {
+class GeneratorTest {
+    @Test
     fun testGenerateSignedAppFromProject() {
-        val context = instrumentation.targetContext
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val config = AppConfig("Zażółć <Test> 🚀", "com.apkstudio.integration", "2.1 Beta", "27")
         val store = ProjectStore(context)
         val zipBytes = ByteArrayOutputStream().apply {

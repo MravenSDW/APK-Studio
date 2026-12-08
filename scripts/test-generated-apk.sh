@@ -3,9 +3,14 @@ set -euo pipefail
 
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-results=$(adb shell am instrument -w com.apkstudio.builder.test/android.test.InstrumentationTestRunner)
+adb logcat -c
+results=$(adb shell am instrument -w com.apkstudio.builder.test/androidx.test.runner.AndroidJUnitRunner)
 printf '%s\n' "$results"
-grep -Fq 'OK (1 test)' <<< "$results"
+if ! grep -Fq 'OK (1 test)' <<< "$results"; then
+  adb logcat -d -b crash
+  adb logcat -d -s AndroidRuntime TestRunner ActivityManager
+  exit 1
+fi
 
 artifact_dir=$(mktemp -d)
 trap 'rm -rf "$artifact_dir"' EXIT
