@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+results=$(adb shell am instrument -w com.apkstudio.builder.test/android.test.InstrumentationTestRunner)
+printf '%s\n' "$results"
+grep -Fq 'OK (1 test)' <<< "$results"
+
+artifact_dir=$(mktemp -d)
+trap 'rm -rf "$artifact_dir"' EXIT
+apk="$artifact_dir/generated.apk"
+adb exec-out run-as com.apkstudio.builder cat files/integration.apk > "$apk"
+sdk="${ANDROID_HOME:?}/build-tools/35.0.0"
+"$sdk/apksigner" verify "$apk"
+"$sdk/zipalign" -c 4 "$apk"
+adb install -r "$apk"
+adb shell am start -W -n com.apkstudio.integration/com.apkstudio.runtime.WebActivity
+for attempt in $(seq 1 12); do
+  adb shell uiautomator dump /sdcard/apk-studio-test.xml >/dev/null
+  if adb shell cat /sdcard/apk-studio-test.xml | grep -F 'text="APK Studio Test"' >/dev/null; then
+    echo 'Generated APK installed and rendered its bundled HTML.'
+    exit 0
+  fi
+  sleep 2
+done
+echo 'The generated APK did not render the test page.' >&2
+exit 1
