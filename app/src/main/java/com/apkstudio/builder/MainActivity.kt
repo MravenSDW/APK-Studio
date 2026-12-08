@@ -11,6 +11,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -130,111 +141,266 @@ private fun StudioApp() {
         }
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(
-        primary = Color(0xFFB4B5FF), background = Color(0xFF111827), surface = Color(0xFF1E293B)
-    )) {
+    MaterialTheme(colorScheme = StudioColors) {
         Scaffold(
-            topBar = { TopAppBar(title = { Text("APK Studio") }, navigationIcon = {
-                Icon(Icons.Default.Android, null, Modifier.padding(start = 16.dp, end = 12.dp))
-            }) },
+            containerColor = StudioColors.background,
+            topBar = {
+                TopAppBar(
+                    title = { Text("APK Studio", fontWeight = FontWeight.Bold) },
+                    navigationIcon = {
+                        Surface(
+                            modifier = Modifier.padding(start = 20.dp, end = 12.dp).size(38.dp),
+                            shape = RoundedCornerShape(13.dp),
+                            color = StudioColors.primary
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Android, null, tint = StudioColors.onPrimary,
+                                    modifier = Modifier.size(22.dp))
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = StudioColors.background)
+                )
+            },
             bottomBar = {
-                NavigationBar {
+                NavigationBar(containerColor = StudioColors.surface, tonalElevation = 0.dp) {
                     NavigationBarItem(tab == 0, { tab = 0 }, { Icon(Icons.Default.Build, null) }, label = { Text("Utwórz") })
                     NavigationBarItem(tab == 1, { tab = 1 }, { Icon(Icons.Default.Folder, null) }, label = { Text("Projekty") })
                     NavigationBarItem(tab == 2, { tab = 2 }, { Icon(Icons.Default.Info, null) }, label = { Text("Informacje") })
                 }
             }
         ) { padding ->
-            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                when (tab) {
-                    0 -> {
-                        item {
-                            Button({ importPicker.launch(arrayOf("*/*")) }, enabled = !busy && pendingExport == null,
-                                modifier = Modifier.fillMaxWidth()) { Text("Importuj HTML lub ZIP") }
-                        }
-                        if (project != null) {
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(
+                    Modifier.widthIn(max = 660.dp).fillMaxSize(),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    when (tab) {
+                        0 -> {
                             item {
-                                ElevatedCard(Modifier.fillMaxWidth()) {
-                                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        Text("Konfiguracja aplikacji", style = MaterialTheme.typography.titleLarge)
-                                        Text(project.entry, style = MaterialTheme.typography.bodySmall)
-                                        OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(),
-                                            enabled = !busy, label = { Text("Nazwa aplikacji") }, singleLine = true)
-                                        OutlinedTextField(packageName, { packageName = it }, Modifier.fillMaxWidth(),
-                                            enabled = !busy, label = { Text("Package Name") }, singleLine = true)
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            OutlinedTextField(versionName, { versionName = it }, Modifier.weight(1f),
-                                                enabled = !busy, label = { Text("Wersja") }, singleLine = true)
-                                            OutlinedTextField(versionCode, { versionCode = it }, Modifier.weight(1f),
-                                                enabled = !busy, label = { Text("Kod wersji") }, singleLine = true,
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                                        }
-                                        OutlinedButton({ iconPicker.launch(arrayOf("image/*")) }, enabled = !busy) {
-                                            Text(if (customIcon) "Zmień ikonę" else "Wybierz ikonę")
-                                        }
-                                        OutlinedButton({
-                                            runOperation("Zapisywanie projektu…") {
-                                                val config = AppConfig(name, packageName, versionName, versionCode)
-                                                val saved = withContext(Dispatchers.IO) {
-                                                    config.validate()
-                                                    store.save(project, config)
-                                                }
-                                                projects = listOf(saved) + projects.filter { it.id != saved.id }
-                                                status = "Projekt zapisany."
+                                ImportPanel(
+                                    hasProject = project != null,
+                                    enabled = !busy && pendingExport == null,
+                                    onImport = { importPicker.launch(arrayOf("*/*")) }
+                                )
+                            }
+                            if (project != null) {
+                                item {
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(26.dp),
+                                        border = BorderStroke(1.dp, StudioColors.outlineVariant)
+                                    ) {
+                                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            Text("Konfiguracja APK", style = MaterialTheme.typography.titleLarge,
+                                                fontWeight = FontWeight.SemiBold)
+                                            Row(verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Icon(Icons.Default.Description, null, tint = StudioColors.primary,
+                                                    modifier = Modifier.size(18.dp))
+                                                Text(project.entry, style = MaterialTheme.typography.bodyMedium,
+                                                    color = StudioColors.onSurfaceVariant)
                                             }
-                                        }, enabled = !busy) { Text("Zapisz projekt") }
-                                        Button({
-                                            runOperation("Generowanie i podpisywanie APK…") {
-                                                val config = AppConfig(name, packageName, versionName, versionCode)
-                                                val (saved, apk) = withContext(Dispatchers.IO) {
-                                                    config.validate()
-                                                    val saved = store.save(project, config)
-                                                    saved to ApkGenerator.generate(context, saved, config)
-                                                }
-                                                projects = listOf(saved) + projects.filter { it.id != saved.id }
-                                                pendingExport = apk.path
-                                                status = "Wybierz miejsce zapisu APK."
-                                                exportPicker.launch("${config.packageName}.apk")
+                                            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(),
+                                                enabled = !busy, label = { Text("Nazwa aplikacji") }, singleLine = true)
+                                            OutlinedTextField(packageName, { packageName = it }, Modifier.fillMaxWidth(),
+                                                enabled = !busy, label = { Text("Package Name") }, singleLine = true)
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                OutlinedTextField(versionName, { versionName = it }, Modifier.weight(1f),
+                                                    enabled = !busy, label = { Text("Wersja") }, singleLine = true)
+                                                OutlinedTextField(versionCode, { versionCode = it }, Modifier.weight(1f),
+                                                    enabled = !busy, label = { Text("Kod wersji") }, singleLine = true,
+                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                                             }
-                                        }, modifier = Modifier.fillMaxWidth(), enabled = !busy && pendingExport == null) {
-                                            Text("Generuj APK")
+                                            OutlinedButton({ iconPicker.launch(arrayOf("image/*")) }, enabled = !busy) {
+                                                Text(if (customIcon) "Zmień ikonę" else "Wybierz ikonę")
+                                            }
+                                            OutlinedButton({
+                                                runOperation("Zapisywanie projektu…") {
+                                                    val config = AppConfig(name, packageName, versionName, versionCode)
+                                                    val saved = withContext(Dispatchers.IO) {
+                                                        config.validate()
+                                                        store.save(project, config)
+                                                    }
+                                                    projects = listOf(saved) + projects.filter { it.id != saved.id }
+                                                    status = "Projekt zapisany."
+                                                }
+                                            }, enabled = !busy) { Text("Zapisz projekt") }
+                                            Button({
+                                                runOperation("Generowanie i podpisywanie APK…") {
+                                                    val config = AppConfig(name, packageName, versionName, versionCode)
+                                                    val (saved, apk) = withContext(Dispatchers.IO) {
+                                                        config.validate()
+                                                        val saved = store.save(project, config)
+                                                        saved to ApkGenerator.generate(context, saved, config)
+                                                    }
+                                                    projects = listOf(saved) + projects.filter { it.id != saved.id }
+                                                    pendingExport = apk.path
+                                                    status = "Wybierz miejsce zapisu APK."
+                                                    exportPicker.launch("${config.packageName}.apk")
+                                                }
+                                            }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                                                shape = RoundedCornerShape(16.dp), enabled = !busy && pendingExport == null) {
+                                                Icon(Icons.Default.Build, null, modifier = Modifier.size(18.dp))
+                                                Spacer(Modifier.width(10.dp))
+                                                Text("Generuj APK", fontWeight = FontWeight.SemiBold)
+                                            }
+                                        }
+                                    }
+                                }
+                                item {
+                                    OutlinedButton({ preview = !preview }, modifier = Modifier.fillMaxWidth()) {
+                                        Icon(Icons.Default.Visibility, null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(if (preview) "Ukryj podgląd" else "Podgląd HTML")
+                                    }
+                                }
+                                if (preview) item {
+                                    Box(Modifier.clip(RoundedCornerShape(22.dp))) {
+                                        key(project.id) { ProjectPreview(project) }
+                                    }
+                                }
+                            }
+                        }
+                        1 -> {
+                            item { ScreenTitle("Zapisane projekty") }
+                            if (projects.isEmpty()) item {
+                                StudioCard(Icons.Default.Folder, "Brak projektów", "Importuj pierwszy plik HTML lub ZIP.") {
+                                    TextButton(onClick = { tab = 0 }) { Text("Przejdź do importu") }
+                                }
+                            }
+                            items(projects, key = { it.id }) { item ->
+                                Surface(onClick = { select(item); status = "" }, enabled = !busy,
+                                    shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth(),
+                                    border = BorderStroke(1.dp, StudioColors.outlineVariant)) {
+                                    Row(
+                                        Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                    ) {
+                                        StudioIcon(Icons.Default.Folder)
+                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(item.config.label, style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.SemiBold)
+                                            Text(item.config.packageName, style = MaterialTheme.typography.bodySmall,
+                                                color = StudioColors.onSurfaceVariant)
                                         }
                                     }
                                 }
                             }
+                        }
+                        else -> {
+                            item { ScreenTitle("Informacje") }
                             item {
-                                OutlinedButton({ preview = !preview }, modifier = Modifier.fillMaxWidth()) {
-                                    Text(if (preview) "Ukryj podgląd" else "Podgląd HTML")
-                                }
+                                StudioCard(Icons.Default.Android, "Praca lokalna",
+                                    "Importowanie, zapisywanie i podpisywanie działa na urządzeniu. Bez reklam, znaków wodnych i abonamentu.")
                             }
-                            if (preview) item { key(project.id) { ProjectPreview(project) } }
-                        }
-                    }
-                    1 -> {
-                        item { Text("Zapisane projekty", style = MaterialTheme.typography.headlineSmall) }
-                        if (projects.isEmpty()) item { Text("Zaimportuj pierwszy projekt w zakładce Utwórz.") }
-                        items(projects, key = { it.id }) { item ->
-                            ElevatedCard(onClick = { select(item); status = "" }, enabled = !busy,
-                                modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(16.dp)) {
-                                    Text(item.config.label, style = MaterialTheme.typography.titleMedium)
-                                    Text(item.config.packageName)
-                                }
+                            item {
+                                StudioCard(Icons.Default.Description, "Pliki projektu",
+                                    "Jeśli strona korzysta z osobnych plików CSS, JavaScript lub obrazów, umieść je razem z HTML w jednym ZIP-ie.")
+                            }
+                            item {
+                                StudioCard(Icons.Default.Info, "Klucz podpisu",
+                                    "APK Studio przechowuje klucz na tym urządzeniu. Usunięcie danych aplikacji usuwa klucz używany do aktualizowania wygenerowanych APK.")
                             }
                         }
                     }
-                    else -> item {
-                        Text("APK Studio", style = MaterialTheme.typography.headlineSmall)
-                        Text("Projekty i podpisywanie APK działają lokalnie. Brak reklam, znaków wodnych i abonamentu.")
-                        Spacer(Modifier.height(12.dp))
-                        Text("Spakuj HTML, CSS, JavaScript i obrazy do ZIP, jeśli strona korzysta z osobnych plików. Wygenerowane aplikacje używają lokalnych zasobów.")
-                        Spacer(Modifier.height(12.dp))
-                        Text("APK Studio zachowuje klucz podpisu na tym urządzeniu. Usunięcie danych aplikacji usuwa klucz używany do aktualizacji wygenerowanych APK.")
+                    if (busy || status.isNotBlank()) item {
+                        Surface(
+                            color = StudioColors.secondaryContainer, shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                                if (status.isNotBlank()) Text(status, style = MaterialTheme.typography.bodyMedium,
+                                    color = StudioColors.onSecondaryContainer)
+                            }
+                        }
                     }
                 }
-                if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                if (status.isNotBlank()) item { Text(status, style = MaterialTheme.typography.bodyMedium) }
+            }
+        }
+    }
+}
+
+private val StudioColors = lightColorScheme(
+    primary = Color(0xFF2456A9), onPrimary = Color.White,
+    primaryContainer = Color(0xFFDCEAFF), onPrimaryContainer = Color(0xFF102E56),
+    secondaryContainer = Color(0xFFE5EDFA), onSecondaryContainer = Color(0xFF243B60),
+    background = Color(0xFFF2F7FC), onBackground = Color(0xFF122644),
+    surface = Color.White, onSurface = Color(0xFF122644),
+    surfaceVariant = Color(0xFFE9F0F9), onSurfaceVariant = Color(0xFF495C75),
+    outline = Color(0xFF74859A), outlineVariant = Color(0xFFD7E3F1)
+)
+
+@Composable
+private fun ImportPanel(hasProject: Boolean, enabled: Boolean, onImport: () -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
+    Box(
+        Modifier.fillMaxWidth().clip(shape).background(
+            Brush.linearGradient(listOf(Color(0xFFE9F5FF), Color(0xFFE2EAFF), Color(0xFFF6F4FF)))
+        )
+    ) {
+        Icon(
+            Icons.Default.CloudUpload, null,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 12.dp).size(110.dp),
+            tint = Color.White.copy(alpha = 0.68f)
+        )
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            StudioIcon(Icons.Default.CloudUpload)
+            if (!hasProject) {
+                Text("Utwórz aplikację\nz HTML", style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold, lineHeight = 34.sp)
+                Text("Importuj stronę lub ZIP z plikami projektu.",
+                    style = MaterialTheme.typography.bodyMedium, color = StudioColors.onSurfaceVariant)
+            }
+            Button(
+                onClick = onImport, enabled = enabled,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text(if (hasProject) "Importuj kolejny projekt" else "Importuj HTML lub ZIP",
+                    fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScreenTitle(title: String) {
+    Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(vertical = 8.dp))
+}
+
+@Composable
+private fun StudioIcon(image: androidx.compose.ui.graphics.vector.ImageVector) {
+    Surface(Modifier.size(44.dp), shape = RoundedCornerShape(14.dp), color = StudioColors.primaryContainer) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(image, null, tint = StudioColors.primary, modifier = Modifier.size(23.dp))
+        }
+    }
+}
+
+@Composable
+private fun StudioCard(
+    image: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    description: String,
+    action: @Composable (() -> Unit)? = null
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.dp, StudioColors.outlineVariant)
+    ) {
+        Row(
+            Modifier.padding(18.dp), verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            StudioIcon(image)
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = StudioColors.onSurfaceVariant)
+                action?.invoke()
             }
         }
     }
