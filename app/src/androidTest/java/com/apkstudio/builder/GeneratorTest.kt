@@ -1,6 +1,7 @@
 package com.apkstudio.builder
 
 import android.graphics.Bitmap
+import android.net.Uri
 import android.test.InstrumentationTestCase
 import com.android.apksig.ApkVerifier
 import java.io.ByteArrayOutputStream
@@ -32,8 +33,16 @@ class GeneratorTest : InstrumentationTestCase() {
             assertEquals("nested/index.html", project.entry)
             val bitmap = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888)
             bitmap.eraseColor(android.graphics.Color.GREEN)
-            project.icon.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            val sourceIcon = File(project.folder, "input.png")
+            sourceIcon.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             bitmap.recycle()
+            store.setIcon(project, Uri.fromFile(sourceIcon))
+            val htmlApk = ApkGenerator.generate(context, htmlProject, htmlProject.config)
+            try {
+                assertTrue(ApkVerifier.Builder(htmlApk).setMinCheckedPlatformVersion(26).build().verify().isVerified)
+            } finally {
+                htmlApk.delete()
+            }
             store.save(project, config)
             val restored = store.list().single { it.id == project.id }
             assertEquals(config, restored.config)
